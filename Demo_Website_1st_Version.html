@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SpeakSecure</title>
+
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+
+<style>
+body { font-family: 'Manrope', sans-serif; }
+.glass-card {
+    background: rgba(25,38,51,.7);
+    backdrop-filter: blur(12px);
+}
+.hidden { display: none; }
+</style>
+</head>
+
+<body class="bg-[#101922] min-h-screen flex items-center justify-center p-4">
+
+<main class="w-full max-w-[480px]">
+<div class="glass-card rounded-xl p-8 shadow-2xl text-white">
+
+<div class="text-center mb-6">
+    <h1 class="text-3xl font-black">SpeakSecure</h1>
+    <p class="text-[#92adc9]">Secure access to your voice identity</p>
+</div>
+
+<!-- BACK BUTTON -->
+<button id="backBtn"
+ class="hidden flex items-center gap-1 text-sm text-[#92adc9] mb-4 hover:text-white">
+    <span class="material-symbols-outlined">arrow_back</span>
+    Back
+</button>
+
+<input id="username" placeholder="Username"
+ class="hidden w-full h-14 rounded-lg bg-[#111a22]/50 border border-[#324d67] px-4 mb-3"/>
+
+<div id="passwordWrapper" class="hidden relative mb-3">
+    <input id="password" type="password" placeholder="Password"
+     class="w-full h-14 rounded-lg bg-[#111a22]/50 border border-[#324d67] px-4 pr-12"/>
+
+    <button id="togglePassword"
+     type="button"
+     class="absolute right-4 top-1/2 -translate-y-1/2 text-[#92adc9] hover:text-white">
+        <span class="material-symbols-outlined">visibility</span>
+    </button>
+</div>
+
+<button id="mainBtn"
+ class="w-full h-14 border-2 border-[#137fec] rounded-lg font-bold mb-3">
+Register
+</button>
+
+<button id="voiceBtn"
+ class="hidden w-full h-14 bg-[#137fec] rounded-lg flex items-center justify-center gap-2 mb-2 font-bold">
+<span class="material-symbols-outlined">mic</span>
+<span id="voiceText">Enroll the Voice</span>
+</button>
+
+<p id="hint" class="hidden text-center text-sm text-[#92adc9] mb-2">
+    Speak clearly for at least 2 seconds
+</p>
+
+<p id="status" class="text-center mt-4 font-bold"></p>
+
+</div>
+</main>
+
+<script>
+let recorder = null;
+let audioChunks = [];
+let isRecording = false;
+
+let uiState = "INITIAL";
+// INITIAL, REGISTER_FORM, REGISTER_SUCCESS, LOGIN_FORM, VOICE_LOGIN
+
+const username = document.getElementById("username");
+const password = document.getElementById("password");
+const passwordWrapper = document.getElementById("passwordWrapper");
+const togglePassword = document.getElementById("togglePassword");
+const mainBtn = document.getElementById("mainBtn");
+const voiceBtn = document.getElementById("voiceBtn");
+const voiceText = document.getElementById("voiceText");
+const status = document.getElementById("status");
+const hint = document.getElementById("hint");
+const backBtn = document.getElementById("backBtn");
+
+render();
+
+/* ---------------- UI ---------------- */
+
+function render() {
+    username.classList.add("hidden");
+    passwordWrapper.classList.add("hidden");
+    voiceBtn.classList.add("hidden");
+    hint.classList.add("hidden");
+    backBtn.classList.add("hidden");
+    mainBtn.classList.remove("hidden");
+
+    if (uiState === "INITIAL") {
+        mainBtn.textContent = "Register";
+    }
+
+    if (uiState === "REGISTER_FORM") {
+        backBtn.classList.remove("hidden");
+        username.classList.remove("hidden");
+        passwordWrapper.classList.remove("hidden");
+        mainBtn.classList.add("hidden");
+        voiceBtn.classList.remove("hidden");
+        hint.classList.remove("hidden");
+        voiceText.textContent = isRecording ? "Stop Recording" : "Enroll the Voice";
+    }
+
+    if (uiState === "REGISTER_SUCCESS") {
+        mainBtn.textContent = "Sign in";
+    }
+
+    if (uiState === "LOGIN_FORM") {
+        backBtn.classList.remove("hidden");
+        username.classList.remove("hidden");
+        passwordWrapper.classList.remove("hidden");
+        mainBtn.textContent = "Login";
+        voiceBtn.classList.remove("hidden");
+        hint.classList.remove("hidden");
+        voiceText.textContent = "Login with SpeakSecure";
+    }
+
+    if (uiState === "VOICE_LOGIN") {
+        backBtn.classList.remove("hidden");
+        username.classList.remove("hidden");
+        mainBtn.textContent = "Cancel";
+        voiceBtn.classList.remove("hidden");
+        hint.classList.remove("hidden");
+        voiceText.textContent = isRecording ? "Stop Recording" : "Login with your voice";
+    }
+}
+
+/* ---------------- BUTTONS ---------------- */
+
+mainBtn.onclick = () => {
+    if (uiState === "INITIAL") {
+        uiState = "REGISTER_FORM";
+    } else if (uiState === "REGISTER_SUCCESS") {
+        uiState = "LOGIN_FORM";
+    } else if (uiState === "LOGIN_FORM") {
+        status.textContent = "Password login not implemented.";
+    } else if (uiState === "VOICE_LOGIN") {
+        uiState = "LOGIN_FORM";
+    }
+    render();
+};
+
+backBtn.onclick = () => {
+    if (uiState === "REGISTER_FORM") {
+        uiState = "INITIAL";
+    } else if (uiState === "LOGIN_FORM") {
+        uiState = "REGISTER_FORM";
+    } else if (uiState === "VOICE_LOGIN") {
+        uiState = "LOGIN_FORM";
+    }
+    status.textContent = "";
+    render();
+};
+
+togglePassword.onclick = () => {
+    if (password.type === "password") {
+        password.type = "text";
+        togglePassword.innerHTML =
+            '<span class="material-symbols-outlined">visibility_off</span>';
+    } else {
+        password.type = "password";
+        togglePassword.innerHTML =
+            '<span class="material-symbols-outlined">visibility</span>';
+    }
+};
+
+voiceBtn.onclick = () => {
+    if (!isRecording) startRecording();
+    else stopRecording();
+};
+
+/* ---------------- RECORDING ---------------- */
+
+async function startRecording() {
+    audioChunks = [];
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    recorder = new MediaRecorder(stream);
+    isRecording = true;
+
+    recorder.ondataavailable = e => audioChunks.push(e.data);
+    recorder.onstop = sendAudio;
+
+    recorder.start();
+    status.textContent = "Recording...";
+    render();
+}
+
+function stopRecording() {
+    if (recorder && recorder.state === "recording") {
+        recorder.stop();
+        isRecording = false;
+        status.textContent = "Processing...";
+        render();
+    }
+}
+
+/* ---------------- BACKEND ---------------- */
+
+async function sendAudio() {
+    const fd = new FormData();
+    fd.append("username", username.value);
+    fd.append("audio", new Blob(audioChunks, {type: recorder.mimeType}), "audio.webm");
+
+    let endpoint = "";
+
+    if (uiState === "REGISTER_FORM") {
+        fd.append("password", password.value);
+        endpoint = "http://127.0.0.1:8000/register";
+    } else {
+        endpoint = "http://127.0.0.1:8000/verify";
+    }
+
+    const res = await fetch(endpoint, {method: "POST", body: fd});
+    const data = await res.json();
+
+    if (uiState === "REGISTER_FORM") {
+        if (data.message && data.message.includes("successfully")) {
+            status.textContent = data.message;
+            uiState = "REGISTER_SUCCESS";
+        } else {
+            if (data.message && data.message.includes("spoofing")) {
+                status.textContent = "Suspicious audio detected. Please speak clearly and try again.";
+            } else {
+                status.textContent = data.message || "Voice not detected. Please try again.";
+            }
+            uiState = "REGISTER_FORM";
+        }
+    } else {
+        status.textContent = data.result || data.message;
+    }
+
+    render();
+}
+</script>
+</body>
+</html>
