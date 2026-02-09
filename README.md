@@ -1,4 +1,4 @@
-## SpeakSecure – Prototype
+## SpeakSecure - Prototype
 
 This repository contains the prototype implementation of **SpeakSecure**,
 a voice-based authentication system developed as a Final Year Project.
